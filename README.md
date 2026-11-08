@@ -18,9 +18,9 @@ A Chromium (Manifest V3) extension for `music.youtube.com` that lets you choose 
 |---|---|---|
 | Auto | - | - |
 | AAC Standard | 140 | AAC (mp4a) |
-| AAC High | 141 | AAC (mp4a) — premium |
+| AAC High | 141 | AAC (mp4a) - premium |
 | Opus Standard | 251 | Opus (webm) |
-| Opus High | 774 | Opus (webm) — premium |
+| Opus High | 774 | Opus (webm) - premium |
 
 High tiers require a premium account; the fallback chain handles their absence gracefully.
 
