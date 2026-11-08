@@ -1,0 +1,12 @@
+{
+  "streamingData": {
+    "adaptiveFormats": [
+      { "itag": 140, "mimeType": "audio/mp4; codecs=\"mp4a.40.2\"", "audioBitrate": 128, "audioQuality": "AUDIO_QUALITY_MEDIUM" },
+      { "itag": 141, "mimeType": "audio/mp4; codecs=\"mp4a.40.2\"", "audioBitrate": 256, "audioQuality": "AUDIO_QUALITY_HIGH" },
+      { "itag": 251, "mimeType": "audio/webm; codecs=\"opus\"", "audioBitrate": 128, "audioQuality": "AUDIO_QUALITY_MEDIUM" },
+      { "itag": 774, "mimeType": "audio/webm; codecs=\"opus\"", "audioBitrate": 256, "audioQuality": "AUDIO_QUALITY_HIGH" }
+    ],
+    "serverAbrStreamingUrl": "https://example.com/sabr?token=abc123"
+  },
+  "videoDetails": { "title": "Test Track" }
+}

@@ -1,0 +1,156 @@
+:root {
+  --bg: #ffffff;
+  --fg: #202124;
+  --muted: #5f6368;
+  --border: #dadce0;
+  --card-bg: #ffffff;
+  --card-hover: #f1f3f4;
+  --accent: #1a73e8;
+  --accent-tint: rgba(26, 115, 232, 0.08);
+  --badge-bg: #fef7e0;
+  --badge-fg: #7f6000;
+}
+
+body {
+  font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+  margin: 0;
+  padding: 12px;
+  min-width: 280px;
+  color: var(--fg);
+  background: var(--bg);
+}
+
+.container h1 {
+  font-size: 14px;
+  margin: 0 0 8px;
+}
+
+#pref-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.group {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px;
+  margin: 0;
+}
+
+.group legend {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  padding: 0 4px;
+}
+
+.card-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card-bg);
+  cursor: pointer;
+  transition: border-color 0.12s ease, background 0.12s ease, box-shadow 0.12s ease;
+}
+
+.card:hover {
+  background: var(--card-hover);
+}
+
+.card:has(input:checked) {
+  border-color: var(--accent);
+  background: var(--accent-tint);
+}
+
+.card:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.card-title {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.card-itag {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.card-desc {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.badge {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  font-size: 10px;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--badge-bg);
+  color: var(--badge-fg);
+}
+
+/* Visually hidden but focusable radio */
+.card input[type="radio"] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.hint {
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 10px;
+}
+
+.credit {
+  font-size: 11px;
+  color: var(--muted);
+  margin: 8px 0 0;
+  text-align: center;
+}
+
+.credit a {
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.credit a:hover {
+  text-decoration: underline;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #202124;
+    --fg: #e8eaed;
+    --muted: #9aa0a6;
+    --border: #3c4043;
+    --card-bg: #292a2d;
+    --card-hover: #35363a;
+    --accent: #8ab4f8;
+    --accent-tint: rgba(138, 180, 248, 0.12);
+    --badge-bg: #3b3320;
+    --badge-fg: #fdd663;
+  }
+}

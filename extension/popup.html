@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>YT Music Codec Selector</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <div class="container">
+    <h1>Audio Codec</h1>
+    <form id="pref-form">
+      <label class="card card-auto">
+        <input type="radio" name="pref" value="auto" />
+        <span class="card-title">Auto</span>
+        <span class="card-desc">Let YouTube Music decide</span>
+      </label>
+
+      <fieldset class="group">
+        <legend>AAC · 140 / 141</legend>
+        <div class="card-grid">
+          <label class="card">
+            <input type="radio" name="pref" value="aac-std" />
+            <span class="card-title">Standard</span>
+            <span class="card-itag">140</span>
+          </label>
+          <label class="card">
+            <input type="radio" name="pref" value="aac-high" />
+            <span class="card-title">High</span>
+            <span class="card-itag">141</span>
+            <span class="badge">Premium</span>
+          </label>
+        </div>
+      </fieldset>
+
+      <fieldset class="group">
+        <legend>Opus · 251 / 774</legend>
+        <div class="card-grid">
+          <label class="card">
+            <input type="radio" name="pref" value="opus-std" />
+            <span class="card-title">Standard</span>
+            <span class="card-itag">251</span>
+          </label>
+          <label class="card">
+            <input type="radio" name="pref" value="opus-high" />
+            <span class="card-title">High</span>
+            <span class="card-itag">774</span>
+            <span class="badge">Premium</span>
+          </label>
+        </div>
+      </fieldset>
+    </form>
+    <p class="hint">High tiers require a premium account. Changes reload YouTube Music tabs.</p>
+    <p class="credit">Made by <a href="https://github.com/FerikHelix" target="_blank" rel="noopener noreferrer">FerikHelix</a></p>
+  </div>
+  <script src="popup.js"></script>
+</body>
+</html>
