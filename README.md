@@ -16,7 +16,7 @@ A Chromium (Manifest V3) extension for `music.youtube.com` that lets you choose 
 
 | Option | Itag | Codec family |
 |---|---|---|
-| Auto | — | — |
+| Auto | - | - |
 | AAC Standard | 140 | AAC (mp4a) |
 | AAC High | 141 | AAC (mp4a) — premium |
 | Opus Standard | 251 | Opus (webm) |
