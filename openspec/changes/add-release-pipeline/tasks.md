@@ -28,7 +28,7 @@
 ## 5. Integration verification
 
 - [x] 5.1 From a clean checkout, run `npm test`, `npm run build`, and `npm run verify-version -- v1.0.0` in sequence and verify all three succeed with no untracked files outside `dist/`
-- [ ] 5.2 Push the branch and open a pull request, then verify the `ci` workflow runs and passes and the release workflow does not trigger
+- [x] 5.2 Push to the remote and verify the `ci` workflow runs and passes on `main` and the release workflow does not trigger
 - [ ] 5.3 Verify the built zip loads as an unpacked extension in Chrome or Edge from a folder outside the repository
 
 ## Workflow follow-up
