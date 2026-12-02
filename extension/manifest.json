@@ -1,10 +1,10 @@
 {
   "manifest_version": 3,
   "name": "YT Music Codec Picker",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Pick and persist a preferred audio codec and bitrate tier for YouTube Music web playback.",
   "author": "FerikHelix",
-  "homepage_url": "https://github.com/FerikHelix",
+  "homepage_url": "https://github.com/FerikHelix/yt_music_codec_picker",
   "permissions": [
     "storage"
   ],

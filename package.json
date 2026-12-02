@@ -1,0 +1,24 @@
+{
+  "name": "yt-music-codec-picker",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Pick and persist a preferred audio codec and bitrate tier for YouTube Music web playback.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/FerikHelix/yt_music_codec_picker.git"
+  },
+  "homepage": "https://github.com/FerikHelix/yt_music_codec_picker#readme",
+  "bugs": {
+    "url": "https://github.com/FerikHelix/yt_music_codec_picker/issues"
+  },
+  "scripts": {
+    "test": "node extension/tests/filter.test.js",
+    "build": "node scripts/build.js",
+    "verify-version": "node scripts/verify-version.js",
+    "version": "node scripts/sync-version.js && git add extension/manifest.json"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
