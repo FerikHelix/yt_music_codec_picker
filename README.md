@@ -1,6 +1,8 @@
 # YT Music Codec Picker
 
-A Chromium extension for [YouTube Music](https://music.youtube.com) that lets you choose the audio codec and bitrate tier the web player uses, and keeps that choice across sessions.
+A Chromium extension (Manifest V3) for `music.youtube.com`. Pick an audio codec and quality tier — AAC or Opus, standard or high — and the YouTube Music web player is made to use it. The choice is saved and applied to every YouTube Music tab.
+
+Everything runs client-side in the page. There is no backend, no build step for the extension itself, and no telemetry.
 
 [![Latest release](https://img.shields.io/github/v/release/FerikHelix/yt_music_codec_picker?sort=semver)](https://github.com/FerikHelix/yt_music_codec_picker/releases/latest)
 [![CI](https://github.com/FerikHelix/yt_music_codec_picker/actions/workflows/ci.yml/badge.svg)](https://github.com/FerikHelix/yt_music_codec_picker/actions/workflows/ci.yml)
@@ -8,15 +10,17 @@ A Chromium extension for [YouTube Music](https://music.youtube.com) that lets yo
 
 ## Install
 
+Requires Chrome or Edge 111 or newer, because the extension uses Manifest V3 content scripts with `"world": "MAIN"`.
+
 ### From a release (recommended)
 
 1. Download `yt-music-codec-picker-<version>.zip` from the [latest release](https://github.com/FerikHelix/yt_music_codec_picker/releases/latest).
 2. Extract the zip to a folder you will keep, for example `Documents\yt-music-codec-picker`.
 3. Open `chrome://extensions` (or `edge://extensions`) and turn on **Developer mode**.
 4. Click **Load unpacked** and select the extracted folder — the one that contains `manifest.json`.
-5. Open <https://music.youtube.com> and pin the extension from the toolbar.
+5. Open or reload <https://music.youtube.com> and pin the extension from the toolbar.
 
-Requires Chrome or Edge 111 or newer. The extension is not listed in a browser store, so updates are manual: download the new zip, extract it over the old folder, then click **Reload** on the extension card. The installed version is shown on that same card.
+The extension is not listed in a browser store, so updates are manual: download the new zip, extract it over the old folder, then click **Reload** on the extension card. The installed version is shown on that same card.
 
 ### From source
 
@@ -24,95 +28,132 @@ Requires Chrome or Edge 111 or newer. The extension is not listed in a browser s
 git clone https://github.com/FerikHelix/yt_music_codec_picker.git
 ```
 
-There is no build step for development. In `chrome://extensions`, choose **Load unpacked** and select the repository's `extension/` folder.
+No build step is needed for development:
+
+1. Open `chrome://extensions` and turn on **Developer mode**.
+2. Click **Load unpacked** and select the repository's `extension/` folder.
+3. Open or reload `https://music.youtube.com`.
+
+Node.js is only needed for the tests and packaging commands.
 
 ## Usage
 
-Click the toolbar icon and pick one of five options:
+Click the toolbar icon and pick one of five options.
 
-| Option | Itag | Codec family | Bitrate | Availability |
-|---|---|---|---|---|
-| Auto | — | — | — | Always |
-| AAC Standard | 140 | AAC (`mp4a`) | ~128 kbps | Always |
-| AAC High | 141 | AAC (`mp4a`) | ~256 kbps | Premium |
-| Opus Standard | 251 | Opus (`webm`) | ~160 kbps | Always |
-| Opus High | 774 | Opus (`webm`) | ~256 kbps | Premium |
+| Option | Stored value | Itag | Codec family | Bitrate | Availability |
+|---|---|---|---|---|---|
+| Auto | `auto` | — | No filtering | — | Always |
+| AAC Standard | `aac-std` | 140 | AAC (`mp4a`, `audio/mp4`) | ~128 kbps | Always |
+| AAC High | `aac-high` | 141 | AAC (`mp4a`, `audio/mp4`) | ~256 kbps | Premium |
+| Opus Standard | `opus-std` | 251 | Opus (`audio/webm`) | ~160 kbps | Always |
+| Opus High | `opus-high` | 774 | Opus (`audio/webm`) | ~256 kbps | Premium |
 
 - **Auto** is the default and leaves YouTube Music in full control.
-- The choice is saved in extension storage and survives browser restarts.
-- Selecting a different option reloads open YouTube Music tabs so the new formats apply immediately.
-- If a selected tier or codec family is not offered, the extension falls back instead of breaking playback:
-  1. the exact itag,
-  2. any tier of the same codec family,
-  3. all audio formats returned by YouTube Music.
-- High tiers require YouTube Music Premium. On a free account they usually resolve to the same family's Standard tier.
+- The choice is stored in `chrome.storage.local` and survives browser restarts.
+- Changing the option reloads every open YouTube Music tab so the new formats apply immediately. This stops playback in those tabs.
+- If the selected tier or codec family is not offered, the extension falls back instead of breaking playback:
 
-The popup only sets the preference; the player UI does not report which codec is currently in use.
+  | Case | Audio formats kept |
+  |---|---|
+  | The selected itag is present | Only that itag |
+  | The itag is missing, but its codec family is present | Every format of that family |
+  | The family is missing too | All audio formats (no filtering) |
+
+- High tiers require YouTube Music Premium. On a free account, itag 141 or 774 is absent and the selection resolves to the same family's Standard tier.
+- The popup only sets the preference; the player UI does not report which codec is currently in use.
 
 ## How it works
 
-Everything runs client-side on `music.youtube.com`; there is no backend.
+1. **Popup.** `popup.js` saves the selected value as `preference` in `chrome.storage.local`.
+2. **Bridge.** `content.js` runs at `document_start` in the isolated world. It reads `preference`, writes it to the page's `localStorage` as `ytMusicCodecPreference`, and posts a `YTMC_PREF` message to the page.
+3. **Reload.** When `preference` changes, `content.js` reloads every open YouTube Music tab.
+4. **Page hook.** `inject.js` runs at `document_start` in the page's main world. It reads `ytMusicCodecPreference`, then:
+   - wraps `window.fetch` and `XMLHttpRequest` and filters responses from `/youtubei/v1/player`
+   - replaces `window.ytInitialPlayerResponse` with a getter and setter so the first player response is filtered too
+   - overrides `HTMLMediaElement.prototype.canPlayType` and `MediaSource.isTypeSupported`
+5. **Filter.** For a non-Auto choice, the filter reads `streamingData.adaptiveFormats` and `streamingData.formats`, leaves video and non-audio entries alone, and keeps audio formats using the table in [Usage](#usage). SABR fields such as `serverAbrStreamingUrl` are never modified.
+6. **Capability override.** As a backup, the non-selected codec family is reported as unsupported. This only happens when both families are present in the last player response, so the player is never left with nothing to play.
 
-1. `content.js` runs in the isolated world at `document_start`. It reads the saved preference from `chrome.storage.local`, mirrors it to `localStorage`, and notifies the page. It also listens for changes and reloads the tab.
-2. `inject.js` runs in the page's main world. It hooks `fetch` and `XMLHttpRequest` for `/youtubei/v1/player` and patches `ytInitialPlayerResponse` so each player response is filtered before the player reads it.
-3. Filtering keeps only audio formats for the selected itag, with the fallback chain above applied per response. Video formats and non-audio entries are left alone.
-4. As a backup, `HTMLMediaElement.prototype.canPlayType` and `MediaSource.isTypeSupported` report the non-selected codec family as unsupported, but never the only available family.
-5. SABR fields such as `serverAbrStreamingUrl` are never modified.
+`inject.js` exposes its helpers on `window.YTMC` for debugging and through `module.exports` for the tests.
 
 ## Troubleshooting
 
 | Symptom | What to try |
 |---|---|
-| No sound, or playback fails after choosing a tier | Switch to **Auto** and reload the page. YouTube Music may not have offered the requested format. |
+| The extension does nothing after install | Chrome does not inject content scripts into already-open tabs. Reload the YouTube Music tab. |
+| No sound, or playback fails after choosing a tier | Switch to **Auto** and reload. YouTube Music may not have offered the requested format. |
 | AAC High or Opus High sounds the same as Standard | Your account is not Premium, so itag 141/774 is absent and the extension fell back to 140/251. |
-| The extension does nothing | Confirm the tab is `https://music.youtube.com` (not the regular YouTube site), then reload the tab after installing. |
-| The popup shows no selection | Open the popup once on a YouTube Music tab; the saved preference loads from extension storage. |
+| Changing the option stops playback in other tabs | Expected: every open YouTube Music tab reloads so the new preference applies. |
+| Playback or filtering stops working after a YouTube Music update | The extension depends on YouTube's internal `/youtubei/v1/player` format. Open an issue with your browser version and the extension version. |
 | A new version is not active | Click **Reload** on the extension card in `chrome://extensions`, then reload the YouTube Music tab. |
-
-If filtering stops working after a YouTube Music update, open an issue with the browser version and the extension version from `chrome://extensions`.
 
 ## Privacy
 
 - No analytics, telemetry, or remote logging.
 - No network requests of its own; the extension only reads player responses the page already fetched.
-- The only stored data is the selected preference, kept in `chrome.storage.local` and a mirror in the site's `localStorage`.
+- The only stored data is the selected preference: `preference` in `chrome.storage.local` and `ytMusicCodecPreference` in the site's `localStorage`.
 - Host access is limited to `https://music.youtube.com/*`.
 
 ## Development
 
+| Area | Technology |
+|---|---|
+| Platform | Chromium extension, Manifest V3, version 1.0.0 |
+| Language | Plain JavaScript — no framework, bundler, or runtime packages |
+| Storage | `chrome.storage.local`, mirrored into the page's `localStorage` |
+| Tests | Node.js script with the built-in `assert` module |
+| Specs | OpenSpec (`openspec/`) |
+
+### Commands
+
 ```bash
-npm test          # runs extension/tests/filter.test.js
-npm run build     # writes dist/yt-music-codec-picker-<version>.zip and .sha256
-npm run verify-version            # package.json and manifest versions must match
+npm test                          # run extension/tests/filter.test.js
+npm run build                     # write dist/yt-music-codec-picker-<version>.zip and .sha256
+npm run verify-version            # require package.json and manifest versions to match
 npm run verify-version -- v1.0.0  # also require the tag to match
 ```
 
-There are no runtime or development dependencies, and CI does not run `npm install`.
+There are no runtime or development dependencies, so CI does not run `npm install`.
 
 ### Project layout
 
-```
+```text
 extension/
-  manifest.json
-  popup.html / popup.js / popup.css   # toolbar UI
-  content.js                          # isolated world: storage, reload, page messaging
-  inject.js                           # main world: fetch/XHR hooks, response filtering, overrides
-  icons/
-  tests/filter.test.js                # fallback and capability-override checks
+├── manifest.json                     # MV3 manifest: storage permission, music.youtube.com only
+├── popup.html / popup.css / popup.js # Toolbar popup; saves the choice in chrome.storage.local
+├── content.js                        # Isolated world: syncs the choice into the page, reloads on change
+├── inject.js                         # Main world: fetch/XHR hooks, response filtering, capability overrides
+├── icons/                            # 16, 32, 48 and 128 px icons
+└── tests/
+    ├── filter.test.js                # Fallback and capability-override checks
+    └── player-response.fixture.json  # Recorded player response
 scripts/
-  build.js                            # stages runtime files and writes the release zip
-  sync-version.js                     # copies package.json version into the manifest
-  verify-version.js                   # version/tag parity check
+├── build.js                          # Stages runtime files and writes the release zip
+├── sync-version.js                   # Copies the package.json version into the manifest
+└── verify-version.js                 # Version and tag parity check
 .github/workflows/
-  ci.yml                              # tests on pull requests and main
-  release.yml                         # publishes a GitHub Release on v* tags
-release-notes/                        # hand-written notes for a specific tag
-openspec/                             # change proposals and specs
+├── ci.yml                            # Tests on pull requests and pushes to main
+└── release.yml                       # Publishes a GitHub Release on v* tags
+release-notes/                        # Hand-written notes for a specific tag
+openspec/                             # Current spec and archived changes
 ```
 
-### Tests
+### Testing
 
-`extension/tests/filter.test.js` loads `inject.js` with stubbed browser globals and checks every fallback path against a recorded player response. It is plain Node with `assert`; no test runner is required.
+```bash
+npm test
+```
+
+The script loads `inject.js` with fake browser globals and runs it against `player-response.fixture.json`. It covers:
+
+- `auto` keeps all four itags
+- an exact tier keeps only that itag (`aac-high` → 141, `opus-std` → 251)
+- a missing tier falls back to its codec family (`aac-high` → 140, `opus-high` → 251)
+- a missing family keeps all audio formats
+- `serverAbrStreamingUrl` is unchanged
+- the capability override blocks the other family only when both families exist
+
+It prints `All filter tests passed.` on success.
 
 ## Releasing
 
@@ -128,9 +169,9 @@ Maintainers only.
 
    npm updates `package.json`, runs `sync-version.js` to update `extension/manifest.json`, commits both, and creates the `v<version>` tag.
 
-3. The `release` workflow runs the tests, verifies the tag matches the manifest, builds `dist/yt-music-codec-picker-<version>.zip` plus its SHA-256 file, checks the archive layout, and publishes the GitHub Release. If the `v<version>` tag already has a release, the workflow replaces its assets.
+3. The `release` workflow runs the tests, verifies the tag matches the manifest, builds `dist/yt-music-codec-picker-<version>.zip` plus its SHA-256 file, checks the archive layout, and publishes the GitHub Release. If the tag already has a release, its assets are replaced.
 
-A version tag that does not match the manifest fails before anything is published.
+A tag that does not match the manifest fails before anything is published.
 
 ## License
 
